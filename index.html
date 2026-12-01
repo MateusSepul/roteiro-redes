@@ -1847,8 +1847,8 @@ html:not(.locked) #gate:not(.ok){display:none}
   <div class="head">
     <span class="eyebrow">Avaliação · Modo prova</span>
     <h2>Modo Prova</h2>
-    <div class="meta"><span class="chip">10 questões aleatórias</span><span class="chip">Foco: sessões 2, 3, 4 e simulados</span><span class="chip">0,5 ponto cada</span><span class="chip">Nota de 0 a 5,0</span><span class="chip">Correção ao entregar</span></div>
-    <p class="lede">Uma prova nova a cada vez: 10 questões sorteadas sem repetir assunto, metade dos simulados e metade das sessões 2, 3 e 4 (tipos de rede e equipamentos, Ethernet e cabeamento, redes sem fio). Responda no seu ritmo, troque de resposta se quiser e entregue no final. As respostas viajam como pacotes até o servidor de correção e voltam como ACK (certo) ou NACK (errado), formando a sua nota.</p>
+    <div class="meta"><span class="chip">10 questões aleatórias</span><span class="chip">Foco: Super Simulado</span><span class="chip">0,5 ponto cada</span><span class="chip">Nota de 0 a 5,0</span><span class="chip">Correção ao entregar</span></div>
+    <p class="lede">Uma prova nova a cada vez: 10 questões sorteadas sem repetir assunto, com prioridade para o Super Simulado: 6 vêm dele (ao menos uma de cada módulo 01 a 04), 2 dos outros simulados e 2 das sessões 2, 3 e 4 (tipos de rede e equipamentos, Ethernet e cabeamento, redes sem fio). Responda no seu ritmo, troque de resposta se quiser e entregue no final. As respostas viajam como pacotes até o servidor de correção e voltam como ACK (certo) ou NACK (errado), formando a sua nota.</p>
   </div>
 
   <div id="pv"></div>
@@ -3221,7 +3221,8 @@ function pvBanks(){
   QQ.forEach((it,i)=>hard.push({q:it.q,o:it.o,a:it.a,tag:it.tag,src:"Simulado",rv:simMap[i]||null,keys:["s"+i],exp:`<p><b>Pegadinha:</b> ${esc(it.t)}</p>`+it.r}));
   EX.forEach((it,i)=>hard.push({q:it.mq,o:it.o,a:it.a,tag:it.tag,src:"Questionário Extra",rv:it.mod?{mod:it.mod}:{orig:i},keys:(it.sim||[]).map(k=>"s"+k).concat("x"+i),exp:`<p><b>Pegadinha:</b> ${esc(it.t)}</p>`+it.r}));
   OQ.forEach((it,i)=>hard.push({q:it.q,o:it.o,a:it.a,tag:it.tag,src:"Questionário Original",rv:it.mod?{mod:it.mod}:{orig:i},keys:(it.sim||[]).map(k=>"s"+k).concat("x"+i),exp:`<p><b>Por que as outras estão erradas:</b> ${esc(it.t)}</p>`+it.r}));
-  SQ.forEach((it,i)=>{ if(MODS.find(x=>x.id===it.mod).s!==2) return; hard.push({q:it.q,o:it.o,a:it.a,tag:it.tag,src:"Super Simulado",rv:{mod:it.mod},keys:["ss"+i],exp:`<p><b>Por que as outras estão erradas:</b> ${esc(it.t)}</p>`+it.r}); });
+  const sup=[];
+  SQ.forEach((it,i)=>{ sup.push({q:it.q,o:it.o,a:it.a,tag:it.tag,src:"Super Simulado",rv:{mod:it.mod},keys:["ss"+i],exp:`<p><b>Por que as outras estão erradas:</b> ${esc(it.t)}</p>`+it.r}); });
   PQ.forEach((it,i)=>hard.push({q:it.q,o:it.o,a:it.a,tag:it.tag,src:"Prova da Aula",rv:{mod:it.mod},keys:["pa"+i],exp:`<p><b>Por que as outras estão erradas:</b> ${esc(it.t)}</p>`+it.r}));
   const ses={1:[],2:[],3:[],4:[],5:[]};
   ["comunicacao","osi","tcpip","lans-wans","interconexao","ethernet","par-trancado","cabeamento","wifi"].forEach(id=>{
@@ -3230,17 +3231,19 @@ function pvBanks(){
   });
   IPMC.forEach((it,i)=>ses[5].push({q:it.q,o:it.o,a:it.a,tag:"Endereçamento IP",src:"Sessão 5 · Módulo 10",rv:{mod:"ip"},keys:["ip:"+i],exp:`<p>${esc(it.e)}</p>`}));
   const easy=[].concat(ses[1],ses[2],ses[3],ses[4],ses[5]);
-  return {hard,easy,ses};
+  return {hard,easy,ses,sup};
 }
 function pvDraw(){
-  const {hard,ses}=pvBanks(), used=new Set(), out=[];
+  const {hard,ses,sup}=pvBanks(), used=new Set(), out=[];
   const take=(list,n)=>{ let got=0; for(const it of pvShuffle(list)){ if(got>=n) break; if(it.keys.some(k=>used.has(k))) continue; it.keys.forEach(k=>used.add(k)); out.push(it); got++; } };
-  take(hard,5);                                   // simulados e questionários
-  take(ses[2],1); take(ses[3],1); take(ses[4],1); // pelo menos 1 de cada sessão prioritária
-  take([].concat(ses[2],ses[3],ses[4]),2);        // mais 2 de qualquer uma delas (sessões 1 e 5 ficam de fora)
+  // prioridade: Super Simulado (6 questões, pelo menos 1 de cada módulo 01 a 04)
+  ["comunicacao","osi","tcpip","lans-wans"].forEach(id=>take(sup.filter(it=>it.rv.mod===id),1));
+  take(sup,2);
+  take(hard,2);                                   // outros simulados e questionários
+  take([].concat(ses[2],ses[3],ses[4]),2);        // 2 das sessões 2, 3 e 4
   return pvShuffle(out);
 }
-function pvBankSize(){ const b=pvBanks(); return b.hard.length+b.easy.length; }
+function pvBankSize(){ const b=pvBanks(); return b.hard.length+b.easy.length+b.sup.length; }
 function pvHist(){ PROG.prova=PROG.prova||{}; return PROG.prova.hist||(PROG.prova.hist=[]); }
 
 function pvRender(){
@@ -3251,8 +3254,8 @@ function pvRender(){
       <div class="term"><div class="term-bar"><span class="dots"><i></i><i></i><i></i></span><span>servidor-de-provas: ~/prova.conf</span></div>
       <div class="term-body">
         <div class="tl"><span class="pr">aluno@lab-redes:~$</span> cat prova.conf</div>
-        <div class="rv"><span class="k">questões</span><span>10 sorteadas dos simulados e das sessões 2, 3 e 4</span></div>
-        <div class="rv"><span class="k">composição</span><span>5 dos simulados e questionários · 5 das sessões 2, 3 e 4 (ao menos 1 de cada); as sessões 1 e 5 não entram</span></div>
+        <div class="rv"><span class="k">questões</span><span>10 sorteadas, com prioridade para o Super Simulado</span></div>
+        <div class="rv"><span class="k">composição</span><span>6 do Super Simulado (ao menos 1 de cada módulo 01 a 04) · 2 dos outros simulados · 2 das sessões 2, 3 e 4</span></div>
         <div class="rv"><span class="k">valor</span><span>0,5 ponto cada questão</span></div>
         <div class="rv"><span class="k">nota máxima</span><span>5,0</span></div>
         <div class="rv"><span class="k">banco</span><span>${N} questões, sem repetir o mesmo assunto</span></div>
